@@ -6,6 +6,8 @@
   <title>Blog | Qrious Curators</title>
   <meta name="description" content="" />
   <link rel="canonical" href="" />
+  <meta property="og:title" content="Qrious Curators Blog" />
+  <meta property="og:description" content="" />
   <link rel="stylesheet" href="./styles/style.css" />
 
   <style>
@@ -404,6 +406,8 @@
         flex-direction: column;
       }
     }
+  
+    .api-article-paragraph { white-space:pre-wrap; overflow-wrap:anywhere; }
   </style>
 </head>
 
@@ -530,166 +534,203 @@
   </footer>
 
   <script>
-    const articleRoot = document.getElementById("articleRoot");
+(function () {
+  'use strict';
+  const API_BASE = "https://api.qriouscurators.com";
+  const articleRoot = document.getElementById("articleRoot");
 
-    function escapeHtml(value = "") {
-      return String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
+  function text(value) { return value == null ? "" : String(value); }
+  function escapeHtml(value = "") {
+    return text(value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+  function formatDate(value) {
+    const normalized = text(value).match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+    if (!normalized) return "";
+    const date = new Date(normalized + "T00:00:00Z");
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-US", {
+      month: "long", day: "numeric", year: "numeric", timeZone: "UTC"
+    });
+  }
+  function readingTime(value) {
+    const words = text(value).trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.ceil(words / 220)) + " min read";
+  }
+  function safeImage(value, remote) {
+    if (!value) return "";
+    try {
+      const url = new URL(value, remote ? API_BASE + "/" : location.href);
+      if (url.protocol === "https:" || (url.protocol === "http:" && url.origin === location.origin)) return url.href;
+    } catch (_) {}
+    return "";
+  }
+  function normalizeRemote(post, requestedSlug) {
+    if (!post || post.slug !== requestedSlug || (!post.title && !post.name)) throw new Error("Invalid article data");
+    return {
+      remote: true,
+      slug: post.slug,
+      title: text(post.name || post.title),
+      category: text(post.category),
+      date: post.published_at || post.created_at || post.createdAt,
+      readingTime: readingTime(post.content),
+      image: post.image_url || post.image || "",
+      imageAlt: post.image_alt || post.name || post.title || "",
+      metaTitle: post.meta_title || post.name || post.title || "",
+      metaDescription: post.meta_description || post.excerpt || "",
+      author: text(post.author),
+      content: text(post.content)
+    };
+  }
+  async function fetchRemote(slug) {
+    const response = await fetch(API_BASE + "/api/posts/" + encodeURIComponent(slug), {
+      mode: "cors", credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(10000)
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Blog API returned " + response.status);
+    return normalizeRemote(await response.json(), slug);
+  }
+  async function fetchLegacy(slug) {
+    const response = await fetch("./blog.html", { cache: "no-store", signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error("Could not read existing articles");
+    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    const data = page.getElementById("blogData");
+    if (!data) throw new Error("Existing blog data not found");
+    return JSON.parse(data.textContent).find(post => post.slug === slug) || null;
+  }
+  function setSeo(post) {
+    document.title = (post.metaTitle || post.title || "Blog") + " | Qrious Curators";
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.content = post.metaDescription || "";
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.href = "https://qriouscurators.com/blog-post.html?slug=" + encodeURIComponent(post.slug);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogTitle) ogTitle.content = post.metaTitle || post.title || "";
+    if (ogDesc) ogDesc.content = post.metaDescription || "";
+  }
 
-    function formatDate(value) {
-      if (!value) return "";
-      const date = new Date(value + "T00:00:00");
-      if (Number.isNaN(date.getTime())) return value;
-
-      return date.toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric"
-      });
-    }
-
-    async function getAllBlogs() {
-      const response = await fetch("./blog.html", { cache: "no-store" });
-
-      if (!response.ok) {
-        throw new Error("Could not read blog.html");
-      }
-
-      const htmlText = await response.text();
-      const page = new DOMParser().parseFromString(htmlText, "text/html");
-      const dataElement = page.getElementById("blogData");
-
-      if (!dataElement) {
-        throw new Error("blogData not found in blog.html");
-      }
-
-      return JSON.parse(dataElement.textContent);
-    }
-
-    function setSeo(post) {
-      document.title = (post.metaTitle || post.title || "Blog") + " | Qrious Curators";
-
-      const meta = document.querySelector('meta[name="description"]');
-      if (meta) meta.setAttribute("content", post.metaDescription || "");
-
-      const canonical = document.querySelector('link[rel="canonical"]');
-      if (canonical) canonical.setAttribute("href", window.location.href);
-    }
-
-    function renderArticle(post) {
-      setSeo(post);
-
-      articleRoot.innerHTML = `
-        <a class="article-back" href="./blog.html">← Back to blogs</a>
-
-        <header class="article-header">
-          <div class="article-category">${escapeHtml(post.category || "Insights")}</div>
-          <h1 class="article-title">${escapeHtml(post.title || "Untitled article")}</h1>
-
-          <div class="article-meta">
-            <span>${escapeHtml(formatDate(post.date))}</span>
-            <span class="article-meta-dot">•</span>
-            <span>${escapeHtml(post.readingTime || "5 min read")}</span>
-          </div>
-        </header>
-
-        <figure class="article-featured">
-          <img
-            src="${escapeHtml(post.image || "./images/artboard-13.jpeg")}"
-            alt="${escapeHtml(post.imageAlt || post.title || "Blog image")}"
-          >
-        </figure>
-
-        <div class="article-layout">
-          <aside class="article-side">
-            <div>
-              <div class="article-side-label">Article</div>
-              <div class="article-side-title">${escapeHtml(post.title || "")}</div>
-              <div class="article-side-line"></div>
-            </div>
-
-            <div class="article-share">
-              <button type="button" id="copyArticleLink">Copy link</button>
-              <a
-                href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}"
-                target="_blank"
-                rel="noopener"
-              >LinkedIn</a>
-            </div>
-          </aside>
-
-          <article class="article-content">
-            ${post.content || "<p>Article content is not available yet.</p>"}
-          </article>
-        </div>
-
-        <div class="article-end">
-          <a href="./blog.html">← Explore more articles</a>
-          <a href="./contact.html">Work with Qrious Curators →</a>
-        </div>
-      `;
-
-      const copyButton = document.getElementById("copyArticleLink");
-
-      if (copyButton) {
-        copyButton.addEventListener("click", async () => {
+  // Preserve formatting of the supplied static posts, without copying scripts
+  // or arbitrary attributes into the live DOM. Only normal article tags are kept.
+  function appendLegacyContent(container, html) {
+    const parsed = new DOMParser().parseFromString(text(html), "text/html");
+    const allowed = new Set(["P","H2","H3","H4","H5","STRONG","B","EM","I","UL","OL","LI","A","BLOCKQUOTE","HR","BR","SPAN"]);
+    const discard = new Set(["SCRIPT","STYLE","IFRAME","OBJECT","EMBED","FORM","INPUT","BUTTON","LINK","META","SVG","MATH"]);
+    function copy(node, to) {
+      if (node.nodeType === Node.TEXT_NODE) { to.appendChild(document.createTextNode(node.textContent)); return; }
+      if (node.nodeType !== Node.ELEMENT_NODE || discard.has(node.tagName)) return;
+      let target = to;
+      if (allowed.has(node.tagName)) {
+        target = document.createElement(node.tagName.toLowerCase());
+        if (node.tagName === "A") {
           try {
-            await navigator.clipboard.writeText(window.location.href);
-            copyButton.textContent = "Copied";
-
-            setTimeout(() => {
-              copyButton.textContent = "Copy link";
-            }, 1600);
-          } catch (error) {
-            copyButton.textContent = "Copy failed";
-          }
-        });
-      }
-    }
-
-    function renderError(message) {
-      articleRoot.innerHTML = `
-        <div class="article-state">
-          <h1>Blog not found</h1>
-          <p>${escapeHtml(message)}</p>
-          <p style="margin-top:20px;">
-            <a href="./blog.html" style="color:#111;font-weight:700;">Return to blogs</a>
-          </p>
-        </div>
-      `;
-    }
-
-    async function initArticle() {
-      const slug = new URLSearchParams(window.location.search).get("slug");
-
-      if (!slug) {
-        renderError("No blog slug was provided in the URL.");
-        return;
-      }
-
-      try {
-        const blogs = await getAllBlogs();
-        const post = blogs.find(blog => blog.slug === slug);
-
-        if (!post) {
-          renderError("We could not find an article matching this URL.");
-          return;
+            const url = new URL(node.getAttribute("href") || "", location.href);
+            if (["https:", "http:", "mailto:", "tel:"].includes(url.protocol)) target.href = url.href;
+          } catch (_) {}
         }
-
-        renderArticle(post);
-      } catch (error) {
-        console.error(error);
-        renderError("Could not load this article.");
+        to.appendChild(target);
       }
+      Array.from(node.childNodes).forEach(child => copy(child, target));
     }
+    Array.from(parsed.body.childNodes).forEach(child => copy(child, container));
+  }
+  function appendPlainContent(container, content) {
+    for (const section of text(content).split(/\r?\n\s*\r?\n/).filter(part => part.trim())) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = section;
+      paragraph.className = "api-article-paragraph";
+      container.appendChild(paragraph);
+    }
+  }
+  function renderArticle(post) {
+    setSeo(post);
+    const cover = safeImage(post.image, post.remote);
+    const date = formatDate(post.date);
+    const shareUrl = "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(location.href);
 
-    initArticle();
-  </script>
+    articleRoot.innerHTML = `
+      <a class="article-back" href="./blog.html">← Back to blogs</a>
+
+      <header class="article-header">
+        <div class="article-category">${escapeHtml(post.category || "Insights")}</div>
+        <h1 class="article-title">${escapeHtml(post.title || "Untitled article")}</h1>
+        <div class="article-meta">
+          ${date ? '<span>' + escapeHtml(date) + '</span><span class="article-meta-dot">•</span>' : ''}
+          <span>${escapeHtml(post.readingTime || "5 min read")}</span>
+          ${post.author ? '<span class="article-meta-dot">•</span><span>' + escapeHtml(post.author) + '</span>' : ''}
+        </div>
+      </header>
+
+      ${cover ? '<figure class="article-featured"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(post.imageAlt || post.title || "Blog image") + '"></figure>' : ''}
+
+      <div class="article-layout">
+        <aside class="article-side">
+          <div>
+            <div class="article-side-label">Article</div>
+            <div class="article-side-title">${escapeHtml(post.title || "")}</div>
+            <div class="article-side-line"></div>
+          </div>
+          <div class="article-share">
+            <button type="button" id="copyArticleLink">Copy link</button>
+            <a href="${escapeHtml(shareUrl)}" target="_blank" rel="noopener">LinkedIn</a>
+          </div>
+        </aside>
+        <article class="article-content"></article>
+      </div>
+      <div class="article-end">
+        <a href="./blog.html">← Explore more articles</a>
+        <a href="./contact.html">Work with Qrious Curators →</a>
+      </div>`;
+
+    const content = articleRoot.querySelector(".article-content");
+    if (post.remote) appendPlainContent(content, post.content);
+    else appendLegacyContent(content, post.content);
+    if (!content.textContent.trim()) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = "Article content is not available yet.";
+      content.appendChild(paragraph);
+    }
+    const image = articleRoot.querySelector(".article-featured img");
+    if (image) image.addEventListener("error", () => image.closest("figure")?.remove(), { once: true });
+    const copyButton = document.getElementById("copyArticleLink");
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        copyButton.textContent = "Copied";
+      } catch (_) { copyButton.textContent = "Copy failed"; }
+      setTimeout(() => { copyButton.textContent = "Copy link"; }, 1600);
+    });
+  }
+
+  function renderError(title, message) {
+    document.title = title + " | Qrious Curators";
+    // Avoid indexing empty or failed article pages.
+    const meta = document.createElement("meta");
+    meta.name = "robots"; meta.content = "noindex,follow"; document.head.appendChild(meta);
+    articleRoot.innerHTML = '<div class="article-state"><h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(message) + '</p><p style="margin-top:20px;"><a href="./blog.html" style="color:#111;font-weight:700;">Return to blogs</a></p></div>';
+  }
+
+  async function initArticle() {
+    const slug = new URLSearchParams(location.search).get("slug");
+    if (!slug || !/^[a-z0-9-]{1,180}$/i.test(slug)) {
+      renderError("Blog not found", "No valid article was specified."); return;
+    }
+    let apiFailed = false;
+    try {
+      const post = await fetchRemote(slug);
+      if (post) { renderArticle(post); return; }
+    } catch (error) { apiFailed = true; console.warn("Live article request failed", error); }
+
+    try {
+      const post = await fetchLegacy(slug);
+      if (post) { renderArticle(post); return; }
+    } catch (error) { console.warn("Existing article request failed", error); apiFailed = true; }
+
+    if (apiFailed) renderError("Article temporarily unavailable", "Please try again in a moment.");
+    else renderError("Blog not found", "We could not find an article matching this URL.");
+  }
+  initArticle();
+})();
+</script>
 
 
   <script src="./scripts/script.js"></script>

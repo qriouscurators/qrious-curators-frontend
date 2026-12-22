@@ -1,10 +1,11 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Qrious Blogs</title>
+  <title>Blogs | Qrious Curators</title>
+  <meta name="description" content="Fresh ideas, digital marketing insights and creative strategies from Qrious Curators." />
+  <link rel="canonical" href="https://qriouscurators.com/blog.html" />
   <link rel="stylesheet" href="./styles/style.css" />
 
   <style>
@@ -758,6 +759,15 @@
     .blog-card:visited {
       color: #fff;
     }
+  
+    .blog-status { font-size: 13px; color: #666; text-align: center; }
+    .blog-status:empty { display:none; }
+    .blog-empty { grid-column: 1 / -1; text-align: center; padding: 42px 16px; color:#777; }
+    .blog-card h3 { overflow-wrap:anywhere; }
+    .blog-card .tag { max-width:calc(100% - 48px); white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+    @media(max-width:600px) {
+      .blog-grid .blog-card { margin-top:0; height:380px; }
+    }
   </style>
 </head>
 
@@ -858,15 +868,16 @@
 
     <div class="blog-hero">
       <h1>
-    The best ideas don't announce themselves — you have to<span> know where to look.
-      </h1></span>
+    The best ideas don't announce themselves — you have to<span> know where to look.</span>
+      </h1>
 
       <p class="blog-subtext">
         Fresh thoughts, bold ideas, and smart strategies for brands that want to grow with clarity.
       </p>
     </div>
 
-    <div class="blog-grid" id="blogGrid"></div>
+    <p id="blogStatus" class="blog-status" role="status" aria-live="polite"></p>
+    <div class="blog-grid" id="blogGrid" aria-busy="true"></div>
 
     <!-- <div class="pagination" id="pagination"></div> -->
   </section>
@@ -952,57 +963,7 @@
   
   </footer>
 
-  <!-- <script>
-    const blogs = [
-      {
-        // tag: "Strategy",
-        title: "Bold strategies that shape identities",
-        desc: "How thoughtful positioning helps brands build a stronger presence.",
-        img: "images/artboard-13.jpeg"
-      },
-      {
-        // tag: "Growth",
-        title: "Driving measurable growth through impact",
-        desc: "Content, campaigns, and creative systems that move numbers.",
-        img: "images/post-3.jpg"
-      },
-      {
-        // tag: "Creative",
-        title: "Creative processes with rapid delivery",
-        desc: "How ideas turn into results without losing quality or relevance.",
-        img: "images/artboard-24.webp"
-      },
-      {
-        // tag: "Powerful",
-        title: "A dedicated team behind success",
-        desc: "What it takes to guide a brand from launch to scale.",
-        img: "images/blog-33.webp"
-      }
-    ];
-
-   function renderBlogs() {
-     const grid = document.getElementById("blogGrid");
-     grid.innerHTML = "";
-   
-     blogs.forEach(blog => {
-       const card = document.createElement("div");
-       card.className = blog.light ? "blog-card light" : "blog-card";
-   
-       card.innerHTML = `
-         ${blog.img ? `<img src="${blog.img}" alt="${blog.title}">` : ""}
-   
-         <div class="blog-card-content">
-           <h3>${blog.title}</h3>
-           <p>${blog.desc}</p>
-         </div>
-       `;
-   
-       grid.appendChild(card);
-     });
-   }
-
-   renderBlogs();
-  </script> -->
+  <!--  -->
 
   <!-- MANUAL BLOG DATA: edit/add blogs only here -->
   <script type="application/json" id="blogData">
@@ -1126,64 +1087,138 @@
   </script>
 
   <script>
-    function formatBlogDate(value) {
-      if (!value) return "";
-      const date = new Date(value + "T00:00:00");
-      return date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      });
-    }
+(function () {
+  'use strict';
+  const API_BASE = "https://api.qriouscurators.com";
+  const grid = document.getElementById("blogGrid");
+  const status = document.getElementById("blogStatus");
 
-    function getBlogs() {
-      try {
-        return JSON.parse(document.getElementById("blogData").textContent);
-      } catch (error) {
-        console.error("Invalid blog data:", error);
-        return [];
+  function text(value) { return value == null ? "" : String(value); }
+  function legacyPosts() {
+    try { return JSON.parse(document.getElementById("blogData").textContent); }
+    catch (error) { console.error("Invalid legacy blog data", error); return []; }
+  }
+  function isoDate(value) {
+    const source = text(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(source)) return source.slice(0, 10);
+    return "";
+  }
+  function formatDate(value) {
+    const normalized = isoDate(value);
+    if (!normalized) return "";
+    const date = new Date(normalized + "T00:00:00Z");
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-US", {
+      month: "short", day: "numeric", year: "numeric", timeZone: "UTC"
+    });
+  }
+  function readTime(content) {
+    const words = text(content).trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.ceil(words / 220)) + " min read";
+  }
+  function safeImage(value, remote) {
+    if (!value) return "";
+    try {
+      const url = new URL(value, remote ? API_BASE + "/" : window.location.href);
+      // Prefer HTTPS images, plus same-origin HTTP when testing locally.
+      if (url.protocol === "https:" || (url.protocol === "http:" && url.origin === location.origin)) return url.href;
+    } catch (_) {}
+    return "";
+  }
+  function normalizeRemote(post) {
+    if (!post || typeof post.slug !== "string" || !post.slug || (!post.name && !post.title)) return null;
+    return {
+      remote: true,
+      slug: post.slug,
+      title: text(post.name || post.title),
+      category: text(post.category),
+      date: isoDate(post.published_at || post.created_at || post.createdAt),
+      readingTime: readTime(post.content),
+      image: post.image_url || post.image || "",
+      imageAlt: post.image_alt || post.name || post.title
+    };
+  }
+  function add(tag, parent, content, className) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (content != null) el.textContent = content;
+    parent.appendChild(el);
+    return el;
+  }
+  function renderBlogs(blogs) {
+    grid.replaceChildren();
+    if (!blogs.length) {
+      add("p", grid, "No blog posts yet.", "blog-empty");
+      return;
+    }
+    for (const blog of blogs) {
+      const card = add("a", grid, null, "blog-card");
+      card.href = "./blog-post.html?slug=" + encodeURIComponent(blog.slug);
+      const src = safeImage(blog.cardImage || blog.image, blog.remote);
+      if (src) {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = text(blog.cardImageAlt || blog.imageAlt || blog.title);
+        img.loading = "lazy";
+        img.addEventListener("error", () => img.remove(), { once: true });
+        card.appendChild(img);
       }
+      if (blog.category) add("div", card, blog.category, "tag");
+      const content = add("div", card, null, "blog-card-content");
+      add("h3", content, blog.title || "Untitled article");
+      const meta = add("div", content, null, "blog-card-meta");
+      const date = formatDate(blog.date);
+      if (date) { add("span", meta, date); add("span", meta, "•", "meta-dot"); }
+      add("span", meta, blog.readingTime || "5 min read");
     }
-
-    function renderBlogs() {
-      const grid = document.getElementById("blogGrid");
-      const blogs = getBlogs();
-
-      if (!blogs.length) {
-        grid.innerHTML = "<p>No blog posts yet.</p>";
-        return;
+  }
+  async function fetchPublished() {
+    const result = [];
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      // Use the backend's paginated published-only endpoint.
+      let page = 1;
+      while (page <= 100) {
+        const response = await fetch(API_BASE + "/api/posts?page=" + page + "&limit=100", {
+          mode: "cors", credentials: "omit", cache: "no-store", signal: controller.signal
+        });
+        if (!response.ok) throw new Error("Blog API returned " + response.status);
+        const data = await response.json();
+        if (!data || !Array.isArray(data.items)) throw new Error("Invalid blog response");
+        result.push(...data.items);
+        if (result.length >= Number(data.total) || data.items.length < 100) break;
+        page++;
       }
-
-      grid.innerHTML = "";
-
-      blogs.forEach(blog => {
-        const card = document.createElement("a");
-        card.className = "blog-card";
-        card.href = "./blog-post.html?slug=" + encodeURIComponent(blog.slug);
-
-        card.innerHTML = `
-          <img
-  src="${blog.cardImage || blog.image}"
-  alt="${blog.cardImageAlt || blog.imageAlt || blog.title}"
-  loading="lazy"
->
-          ${blog.category ? `<div class="tag">${blog.category}</div>` : ""}
-          <div class="blog-card-content">
-            <h3>${blog.title}</h3>
-            <div class="blog-card-meta">
-              <span>${formatBlogDate(blog.date)}</span>
-              <span class="meta-dot">•</span>
-              <span>${blog.readingTime || "5 min read"}</span>
-            </div>
-          </div>
-        `;
-
-        grid.appendChild(card);
+      return result.map(normalizeRemote).filter(Boolean);
+    } finally { clearTimeout(timeout); }
+  }
+  async function init() {
+    const legacy = legacyPosts();
+    renderBlogs(legacy);
+    grid.setAttribute("aria-busy", "true");
+    status.textContent = "Checking for new articles…";
+    try {
+      const published = await fetchPublished();
+      const known = new Set();
+      // Published backend articles take precedence over identical existing slugs.
+      const merged = [...published, ...legacy].filter(post => {
+        if (!post.slug || known.has(post.slug)) return false;
+        known.add(post.slug); return true;
       });
+      // Most recent first; stable order for records without dates.
+      merged.sort((a, b) => isoDate(b.date).localeCompare(isoDate(a.date)));
+      renderBlogs(merged);
+      status.textContent = "";
+    } catch (error) {
+      console.warn("Live articles unavailable; showing existing articles.", error);
+      status.textContent = legacy.length ? "Showing existing articles. New articles are temporarily unavailable." : "Articles are temporarily unavailable. Please try again later.";
+    } finally {
+      grid.setAttribute("aria-busy", "false");
     }
-
-    renderBlogs();
-  </script>
+  }
+  init();
+})();
+</script>
 
   <script src="./scripts/script.js"></script>
 
