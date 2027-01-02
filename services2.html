@@ -144,7 +144,7 @@
     }
 
     .smedia {
-      height: clamp(300px, 40vh, 420px);
+      aspect-ratio: 682 / 644;   /* same ratio as the images, so nothing gets cropped */
       overflow: hidden;
       background: #171717;
     }
@@ -155,12 +155,6 @@
       height: 100%;
       object-fit: cover;
     }
-
-    /* placeholders — apni images aayein to hata dena */
-    .ph-1 { background: linear-gradient(135deg, #4a4f57, #8e949c 55%, #2f333a); }
-    .ph-2 { background: repeating-linear-gradient(90deg, #8f8f8f 0 4px, #adadad 4px 8px); }
-    .ph-3 { background: linear-gradient(160deg, #d5d5d5, #8a8a8a); }
-    .ph-4 { background: linear-gradient(120deg, #e7f24a, #f4f4f4 42%, #c4c4c4); }
 
     /* ===== WHY US ===== */
     .why {
@@ -267,7 +261,6 @@
 
       .smedia {
         order: 9;
-        height: 240px;
       }
 
       .why-grid {
@@ -353,69 +346,76 @@
       <div class="idx">// S - 1</div>
       <div>
         <h2>Strategy</h2>
-        <p class="sub">We define the foundation that drives brands forward. Through research, positioning, and storytelling, we craft strategies that connect, differentiate, and scale.</p>
+        <p class="sub">We start with your market, your audience and your goals. From brand positioning to social, search and paid campaigns, we plan what will get you noticed and help you grow.</p>
         <ul class="tag-list">
           <li class="tag-line">BRAND STRATEGY</li>
-          <li class="tag-line">BRAND NAMING</li>
-          <li class="tag-line">RESEARCH &amp; ANALYSIS</li>
-          <li class="tag-line">MESSAGING &amp; POSITIONING</li>
-          <li class="tag-line">VERBAL IDENTITY</li>
-          <li class="tag-line">GO-TO-MARKET STRATEGY</li>
+          <li class="tag-line">MARKET RESEARCH</li>
+          <li class="tag-line">SOCIAL MEDIA STRATEGY</li>
+          <li class="tag-line">PERFORMANCE MARKETING</li>
+          <li class="tag-line">SEO STRATEGY</li>
+          <li class="tag-line">PUBLIC RELATIONS</li>
         </ul>
       </div>
-      <!-- <div class="smedia"><img src="./images/service-strategy.jpg" alt="Strategy"></div> -->
-      <div class="smedia ph-1"></div>
+      <div class="smedia">
+        <img src="https://res.cloudinary.com/iyis7nat/image/upload/v1798870338/strategy.png" alt="Tablet showing a social media performance dashboard" width="682" height="644" />
+      </div>
     </article>
 
     <article class="srow" style="--i:1">
       <div class="idx">// S - 2</div>
       <div>
         <h2>Design</h2>
-        <p class="sub">We craft identities that speak volumes. From defining your brand's core expression to the systems that carry it, every detail is built to be recognised.</p>
+        <p class="sub">We give your brand a look people remember. From logos and menus to everyday social posts, every piece feels like it comes from the same brand.</p>
         <ul class="tag-list">
-          <li class="tag-line">VISUAL IDENTITY</li>
-          <li class="tag-line">PACKAGING</li>
-          <li class="tag-line">ART DIRECTION</li>
-          <li class="tag-line">MOTION &amp; GRAPHICS</li>
-          <li class="tag-line">DESIGN SYSTEMS</li>
-          <li class="tag-line">BRAND GUIDELINES</li>
+          <li class="tag-line">BRAND IDENTITY</li>
+          <li class="tag-line">CREATIVE DIRECTION</li>
+          <li class="tag-line">SOCIAL MEDIA CREATIVES</li>
+          <li class="tag-line">CONTENT PRODUCTION</li>
+          <li class="tag-line">MENU &amp; PRINT DESIGN</li>
+          <li class="tag-line">PHOTO RETOUCHING</li>
         </ul>
       </div>
-      <div class="smedia ph-2"></div>
+      <div class="smedia">
+        <img src="https://res.cloudinary.com/iyis7nat/image/upload/v1798870338/Design.png" alt="Menu design for Out Bari resting on a cane chair" width="682" height="644" />
+      </div>
     </article>
 
     <article class="srow" style="--i:2">
       <div class="idx">// S - 3</div>
       <div>
         <h2>Experience</h2>
-        <p class="sub">We design seamless and intuitive user journeys that elevate interactions. By combining research, strategy, and design, we ensure every touchpoint strengthens connections and drives engagement.</p>
+        <p class="sub">We design websites that are easy to use and good to look at. Visitors find what they need quickly, on any screen, and know exactly what to do next.</p>
         <ul class="tag-list">
-          <li class="tag-line">USER RESEARCH</li>
-          <li class="tag-line">INTERACTIVE INTERFACES</li>
-          <li class="tag-line">WIREFRAMING</li>
-          <li class="tag-line">USABILITY TESTING</li>
-          <li class="tag-line">EXPERIENCE DESIGN</li>
-          <li class="tag-line">DESIGN SYSTEMS</li>
+          <li class="tag-line">UI/UX DESIGN</li>
+          <li class="tag-line">WEBSITE DESIGN</li>
+          <li class="tag-line">LANDING PAGE DESIGN</li>
+          <li class="tag-line">ONLINE STORE DESIGN</li>
+          <li class="tag-line">RESPONSIVE DESIGN</li>
+          <li class="tag-line">PRODUCT DESIGN</li>
         </ul>
       </div>
-      <div class="smedia ph-3"></div>
+      <div class="smedia">
+        <img src="https://res.cloudinary.com/iyis7nat/image/upload/v1798870338/Experience.png" alt="Nirankar website shown on a laptop and a phone" width="682" height="644" />
+      </div>
     </article>
 
     <article class="srow" style="--i:3">
       <div class="idx">// S - 4</div>
       <div>
         <h2>Technology</h2>
-        <p class="sub">We build digital solutions tailored to scale with your business. Our technology ensures performance, innovation, and reliability at every step.</p>
+        <p class="sub">We build fast, responsive websites and online stores. With search and tracking set up properly, you can see what is working and keep improving it.</p>
         <ul class="tag-list">
-          <li class="tag-line">WEB DEVELOPMENT</li>
-          <li class="tag-line">E-COMMERCE PLATFORMS</li>
-          <li class="tag-line">APP DEVELOPMENT</li>
-          <li class="tag-line">DATA INTEGRATION</li>
-          <li class="tag-line">AI-POWERED SOLUTIONS</li>
-          <li class="tag-line">API DEVELOPMENT</li>
+          <li class="tag-line">WEBSITE DEVELOPMENT</li>
+          <li class="tag-line">SHOPIFY STORES</li>
+          <li class="tag-line">E-COMMERCE DEVELOPMENT</li>
+          <li class="tag-line">TECHNICAL SEO</li>
+          <li class="tag-line">ANALYTICS &amp; TRACKING</li>
+          <li class="tag-line">SPEED OPTIMISATION</li>
         </ul>
       </div>
-      <div class="smedia ph-4"></div>
+      <div class="smedia">
+        <img src="https://res.cloudinary.com/iyis7nat/image/upload/v1798870338/Technology.png" alt="Seventyseven online fashion store shown on a laptop and floating screens" width="682" height="644" />
+      </div>
     </article>
 
   </section>
