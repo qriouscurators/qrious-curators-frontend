@@ -8514,15 +8514,15 @@ footer::after {
 .qc-partners {
   position: relative;
   z-index: 2;
-  padding: 52px 52px 56px;
-  background: #05050a;
+  padding: 2px 52px 2px;
+  background: #000000;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   color: #fff;
 }
 
 .qc-partners h2 {
-  margin: 0 0 34px;
+  margin: 5 0 18px;
   font-family: var(--sub-heading-font, "Lato", sans-serif);
   font-size: 13px;
   font-weight: 400;
@@ -8536,7 +8536,7 @@ footer::after {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 28px 40px;
+  gap: 5px 30px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -8553,8 +8553,8 @@ footer::after {
 .qc-partners li.has-logo img {
   display: block;
   width: auto;
-  height: 52px;
-  max-width: 210px;
+  height: 102px;
+  max-width: 250px;
   object-fit: contain;
   opacity: 0.82;
   transition: opacity 0.25s ease;

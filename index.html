@@ -270,6 +270,24 @@
         </div>
         
     </div>
+    <section class="qc-partners" aria-labelledby="qcPartnersTitle">
+      <!-- <h2 id="qcPartnersTitle">Certified &amp; partnered with</h2> -->
+      <ul>
+        <li><img src="https://res.cloudinary.com/iyis7nat/image/upload/v1798871815/01_Shopify_Partners.png" alt="Shopify Partners" /><span>Shopify Partners</span></li>
+        <li><img src="https://res.cloudinary.com/iyis7nat/image/upload/v1798871815/02_Google_Ads_Certified_Partner.png" alt="Google Ads Certified" /><span>Google Ads Certified</span></li>
+        <li><img src="https://res.cloudinary.com/iyis7nat/image/upload/v1798871815/03_Google_Analytics.png" alt="Google Analytics" /><span>Google Analytics</span></li>
+        <li><img src="https://res.cloudinary.com/iyis7nat/image/upload/v1798871815/04_Google_Partner.png" alt="Google Partner" /><span>Google Partner</span></li>
+        <li><img src="https://res.cloudinary.com/iyis7nat/image/upload/v1798871815/05_Meta_Business_Partner.png" alt="Meta Business Partner" /><span>Meta Business Partner</span></li>
+      </ul>
+      <script>
+        document.querySelectorAll(".qc-partners img").forEach(function (img) {
+          var show = function () { if (img.naturalWidth) img.parentNode.classList.add("has-logo"); };
+          img.addEventListener("load", show);
+          if (img.complete) show();
+        });
+      </script>
+    </section>
+
 
     <section class="premium-about">
 
@@ -1765,24 +1783,7 @@
     <!-- ===== CERTIFIED & PARTNERED WITH =====
          Put the official logo files in assets/partners/ with the names below.
          Until a file is there, the name shows as text. -->
-    <section class="qc-partners" aria-labelledby="qcPartnersTitle">
-      <h2 id="qcPartnersTitle">Certified &amp; partnered with</h2>
-      <ul>
-        <li><img src="./assets/partners/shopify-partners.svg" alt="Shopify Partners" /><span>Shopify Partners</span></li>
-        <li><img src="./assets/partners/google-ads.svg" alt="Google Ads Certified" /><span>Google Ads Certified</span></li>
-        <li><img src="./assets/partners/google-analytics.svg" alt="Google Analytics" /><span>Google Analytics</span></li>
-        <li><img src="./assets/partners/google-partner.svg" alt="Google Partner" /><span>Google Partner</span></li>
-        <li><img src="./assets/partners/meta-business-partner.svg" alt="Meta Business Partner" /><span>Meta Business Partner</span></li>
-      </ul>
-      <script>
-        document.querySelectorAll(".qc-partners img").forEach(function (img) {
-          var show = function () { if (img.naturalWidth) img.parentNode.classList.add("has-logo"); };
-          img.addEventListener("load", show);
-          if (img.complete) show();
-        });
-      </script>
-    </section>visual-card card2 active
-
+    
     <!-- ===== CTA ===== -->
   
 
